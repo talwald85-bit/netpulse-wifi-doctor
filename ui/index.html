@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetPulse — מאבחן רשת Wi-Fi אוניברסלי</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar (Right in RTL) -->
+    <aside class="sidebar glass">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 40 40" fill="none">
+            <defs>
+              <linearGradient id="lg1" x1="0" y1="0" x2="40" y2="40">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="55%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="12" fill="url(#lg1)"/>
+            <path d="M11 19.5C16 14.5 24 14.5 29 19.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M14.8 23.3C17.7 20.4 22.3 20.4 25.2 23.3" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="20" cy="27.5" r="2.3" fill="#fff"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">NetPulse</div>
+          <div class="brand-sub">מאבחן Wi-Fi אוניברסלי • v2.0</div>
+        </div>
+      </div>
+
+      <!-- Auto-detected environment badge -->
+      <div class="env-pill" id="envPill">
+        <span class="dot pulse" id="envDot"></span>
+        <div class="env-text">
+          <div class="env-main" id="envRouterLabel">מזהה נתב וספק...</div>
+          <div class="env-sub" id="envIspLabel">macOS / Windows</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="dashboard">
+          <span class="nav-ic">⚡</span>
+          <span>סקירה וטופולוגיה</span>
+        </button>
+        <button class="nav-btn" data-tab="router">
+          <span class="nav-ic">📡</span>
+          <span>נתב, ערוצים ומכשירים</span>
+        </button>
+        <button class="nav-btn" data-tab="fixes">
+          <span class="nav-ic">🛠️</span>
+          <span>מרכז תיקונים ושחזור</span>
+          <span class="badge-count hidden" id="fixCountBadge">0</span>
+        </button>
+        <button class="nav-btn" data-tab="report">
+          <span class="nav-ic">📋</span>
+          <span>דוח מלא ויומן</span>
+        </button>
+      </nav>
+
+      <!-- Router Login Drawer in Sidebar -->
+      <div class="router-box">
+        <div class="router-box-head">
+          <span>חיבור לנתב (קריאה בלבד)</span>
+          <span class="pill-mini" id="driverBadge">אוטומטי</span>
+        </div>
+        <div class="field-group">
+          <input id="routerIpInput" type="text" placeholder="כתובת נתב (192.168.1.1)" dir="ltr" />
+          <input id="routerUserInput" type="text" placeholder="שם משתמש (admin)" value="admin" dir="ltr" />
+          <input id="routerPassInput" type="password" placeholder="סיסמת ניהול (מהמדבקה)" dir="ltr" />
+        </div>
+        <div class="router-box-actions">
+          <button class="btn btn-primary btn-sm" id="btnConnectRouter">התחבר וסרוק</button>
+          <button class="btn btn-ghost btn-sm hidden" id="btnDisconnectRouter" title="נתק ונקה סיסמה">נתק</button>
+        </div>
+        <div class="hint-text" id="loginHintText">הסיסמה נשמרת בזיכרון בלבד ונמחקת בניתוק.</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-ghost btn-xs" id="btnToggleTheme">☀️ מצב בהיר</button>
+        <span class="os-tag" id="osTag">—</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- Top Action Bar -->
+      <header class="topbar glass">
+        <div class="status-wrap">
+          <div class="spinner hidden" id="topSpinner"></div>
+          <span class="status-shield" id="topShield">🛡️</span>
+          <span class="status-text" id="statusText">מוכן לסריקה — המערכת תזהה אוטומטית את הנתב וספק התקשורת שלך.</span>
+        </div>
+        <div class="top-actions">
+          <button class="btn btn-glow" id="btnScanLocal">⚡ סריקה חכמה</button>
+          <button class="btn btn-secondary" id="btnSpeedTest">🚀 בדיקת מהירות ו-Bufferbloat</button>
+        </div>
+      </header>
+
+      <div class="error-bar hidden" id="errorBar">
+        <span id="errorText"></span>
+        <button class="btn-close" id="btnCloseError">✕</button>
+      </div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section class="tab-view active" id="tab-dashboard">
+        <!-- Hero Score + Auto-Detected Identity -->
+        <div class="hero-grid">
+          <div class="card glass score-card">
+            <div class="gauge-wrap">
+              <svg class="gauge" viewBox="0 0 140 140">
+                <defs>
+                  <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#22d3ee"/>
+                    <stop offset="50%" stop-color="#6366f1"/>
+                    <stop offset="100%" stop-color="#10b981"/>
+                  </linearGradient>
+                </defs>
+                <circle class="gauge-bg" cx="70" cy="70" r="58"/>
+                <circle class="gauge-fill" id="gaugeFill" cx="70" cy="70" r="58"/>
+              </svg>
+              <div class="gauge-center">
+                <div class="gauge-num" id="scoreNum">—</div>
+                <div class="gauge-lbl">ציון רשת</div>
+              </div>
+            </div>
+            <div class="score-info">
+              <h1 id="heroTitle">מוכן לאבחון רשת מלא</h1>
+              <p id="heroSub">לחיצה על "סריקה חכמה" תזהה אוטומטית את ספק התקשורת, דגם הנתב, עומס הערוצים, קפיצות פינג ובעיות Mesh — בלי לשנות שום הגדרה ללא אישורך.</p>
+              <div class="identity-chips" id="identityChips"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Network Topology Strip -->
+        <div class="card glass">
+          <div class="card-head">
+            <h3>🌐 מפת מסלול הרשת בזמן אמת (בידוד צוואר בקבוק בכל קפיצה)</h3>
+            <span class="card-sub">זיהוי אוטומטי של הנתב והספק</span>
+          </div>
+          <div class="topology-strip" id="topologyStrip">
+            <div class="empty-inline">הרץ סריקה כדי למפות את מסלול הרשת מהמחשב ועד האינטרנט.</div>
+          </div>
+        </div>
+
+        <!-- 4 Live KPI Cards -->
+        <div class="kpi-grid">
+          <div class="card glass kpi">
+            <div class="kpi-head"><span>📶 Wi-Fi במחשב</span><span class="kpi-badge" id="kpiWifiBadge">—</span></div>
+            <div class="kpi-val" id="kpiWifiVal">—</div>
+            <div class="kpi-sub" id="kpiWifiSub">טרם נבדק</div>
+          </div>
+          <div class="card glass kpi">
+            <div class="kpi-head"><span>🏠 פינג פנימי לנתב</span><span class="kpi-badge" id="kpiRouterBadge">—</span></div>
+            <div class="kpi-val" id="kpiRouterVal">—</div>
+            <div class="kpi-sub" id="kpiRouterSub">מבודד תקלות MoCA / Mesh / Wi-Fi</div>
+          </div>
+          <div class="card glass kpi">
+            <div class="kpi-head"><span>🌍 פינג לאינטרנט (8.8.8.8)</span><span class="kpi-badge" id="kpiNetBadge">—</span></div>
+            <div class="kpi-val" id="kpiNetVal">—</div>
+            <div class="kpi-sub" id="kpiNetSub">כולל השוואת IPv4 מול IPv6</div>
+          </div>
+          <div class="card glass kpi">
+            <div class="kpi-head"><span>🚀 מהירות ו-Bufferbloat</span><span class="kpi-badge" id="kpiSpeedBadge">—</span></div>
+            <div class="kpi-val" id="kpiSpeedVal">—</div>
+            <div class="kpi-sub" id="kpiSpeedSub">לחץ על "בדיקת מהירות"</div>
+          </div>
+        </div>
+
+        <!-- Ping Sparkline + DNS Benchmark Row -->
+        <div class="two-col">
+          <div class="card glass">
+            <div class="card-head">
+              <h3>📈 גרף יציבות פינגים (נתב מול אינטרנט)</h3>
+              <div class="legend">
+                <span class="leg-item"><i class="leg-dot cyan"></i>נתב מקומי</span>
+                <span class="leg-item"><i class="leg-dot violet"></i>אינטרנט 8.8.8.8</span>
+              </div>
+            </div>
+            <div class="chart-box" id="pingChartBox">
+              <div class="empty-inline">יוצג לאחר הרצת סריקה.</div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h3>🔎 השוואת מהירות שרתי DNS</h3>
+              <span class="card-sub">בדיקה ישירה מול 4 שרתים</span>
+            </div>
+            <div class="dns-bars" id="dnsBars">
+              <div class="empty-inline">יוצג לאחר הרצת סריקה.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prioritized Issues List -->
+        <div class="card glass">
+          <div class="card-head">
+            <h3>🩺 ממצאי האבחון והמלצות (<span id="issueCount">0</span>)</h3>
+            <button class="btn btn-primary btn-sm hidden" id="btnGoFixes">עבור לתיקון →</button>
+          </div>
+          <div class="issues-list" id="issuesList">
+            <div class="empty-inline">טרם הורצה סריקה. לחץ על "סריקה חכמה" למעלה.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ROUTER, CHANNELS & DEVICES -->
+      <section class="tab-view" id="tab-router">
+        <!-- Auto-detected Router Fingerprint -->
+        <div class="card glass">
+          <div class="card-head">
+            <h3>🔍 זיהוי נתב וספק תקשורת</h3>
+            <button class="btn btn-secondary btn-sm" id="btnOpenRouterWeb">פתח ממשק נתב בדפדפן ↗</button>
+          </div>
+          <div class="info-grid" id="detectedInfoGrid">
+            <div class="empty-inline">הרץ "סריקה חכמה" כדי לזהות אוטומטית את הנתב והספק.</div>
+          </div>
+        </div>
+
+        <!-- Router Internal Telemetry (shown when connected to supported driver) -->
+        <div id="routerInternalSection" class="hidden">
+          <div class="card glass">
+            <div class="card-head">
+              <h3>🔌 יציאות LAN וסיב אופטי</h3>
+              <span class="card-sub" id="opticalSummary">—</span>
+            </div>
+            <div class="lan-grid" id="lanPortsGrid"></div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h3>📊 מפת רעש והפרעות 5GHz מתוך הנתב</h3>
+              <span class="card-sub">ערוצים 36–48 ללא DFS (מומלצים)</span>
+            </div>
+            <div class="spectrum-grid" id="spectrum5Grid"></div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h3>📡 מכשירים ויחידות Mesh ב-Wi-Fi של הנתב הראשי</h3>
+              <span class="card-sub">איתור איבוד מנות ו-Backhaul חלש</span>
+            </div>
+            <div class="clients-table" id="routerClientsList"></div>
+          </div>
+        </div>
+
+        <!-- Universal LAN Devices (ARP + OUI) & Nearby Wi-Fi Neighbors (Works with ANY router!) -->
+        <div class="two-col">
+          <div class="card glass">
+            <div class="card-head">
+              <h3>🏠 מכשירים מזוהים ברשת המקומית (ARP + יצרן)</h3>
+              <span class="card-sub" id="arpCountLbl">0 מכשירים</span>
+            </div>
+            <div class="compact-list" id="arpDevicesList">
+              <div class="empty-inline">יוצג לאחר סריקה.</div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h3>📻 רשתות Wi-Fi שכנות וערוצים פעילים סביבך</h3>
+              <span class="card-sub" id="neighborCountLbl">0 רשתות</span>
+            </div>
+            <div class="compact-list" id="neighborsList">
+              <div class="empty-inline">יוצג לאחר סריקה.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FIXES & ROLLBACK -->
+      <section class="tab-view" id="tab-fixes">
+        <!-- Router Automated Fixes -->
+        <div class="card glass">
+          <div class="card-head">
+            <h3>🛠️ תיקונים אוטומטיים בנתב (באישור מפורש בלבד)</h3>
+            <span class="pill-mini" id="fixSupportPill">ממתין לחיבור לנתב</span>
+          </div>
+          <p class="muted-p">שום שינוי אינו מבוצע ללא אישורך. לפני כל שינוי נשמר אוטומטית גיבוי (Snapshot) שמאפשר שחזור מלא בלחיצה אחת. שם הרשת והסיסמה אינם משתנים.</p>
+
+          <div id="autoFixControls" class="hidden">
+            <div class="fix-item">
+              <label class="switch"><input type="checkbox" id="chkFix5" checked /><span class="slider"></span></label>
+              <div class="fix-meta">
+                <div class="fix-title">העברת Wi-Fi 5GHz לערוץ נקי ללא DFS (רוחב 80MHz)</div>
+                <div class="fix-desc" id="descFix5">—</div>
+              </div>
+              <select id="selCh5" class="select-ui">
+                <option value="36">ערוץ 36</option>
+                <option value="40">ערוץ 40</option>
+                <option value="44" selected>ערוץ 44 (מומלץ)</option>
+                <option value="48">ערוץ 48</option>
+              </select>
+            </div>
+
+            <div class="fix-item">
+              <label class="switch"><input type="checkbox" id="chkFix24" checked /><span class="slider"></span></label>
+              <div class="fix-meta">
+                <div class="fix-title">קיבוע Wi-Fi 2.4GHz לערוץ נקי (רוחב 20MHz)</div>
+                <div class="fix-desc" id="descFix24">—</div>
+              </div>
+              <select id="selCh24" class="select-ui">
+                <option value="1">ערוץ 1</option>
+                <option value="6">ערוץ 6</option>
+                <option value="11" selected>ערוץ 11 (מומלץ)</option>
+              </select>
+            </div>
+
+            <div class="fix-item">
+              <label class="switch"><input type="checkbox" id="chkFixDhcp" checked /><span class="slider"></span></label>
+              <div class="fix-meta">
+                <div class="fix-title">הגדלת זמן חכירת DHCP (מונע חידושי IP תכופים)</div>
+                <div class="fix-desc" id="descFixDhcp">—</div>
+              </div>
+              <select id="selDhcp" class="select-ui">
+                <option value="43200">12 שעות</option>
+                <option value="86400" selected>24 שעות (מומלץ)</option>
+                <option value="172800">48 שעות</option>
+              </select>
+            </div>
+
+            <div class="fix-actions">
+              <button class="btn btn-glow" id="btnApplyFixes">✅ אשר ובצע תיקונים נבחרים</button>
+              <button class="btn btn-danger hidden" id="btnRollback">↩️ שחזר הגדרות קודמות (Undo)</button>
+            </div>
+          </div>
+
+          <div id="genericRouterGuide" class="guide-box hidden"></div>
+        </div>
+
+        <!-- Before / After Comparison Card -->
+        <div class="card glass hidden" id="beforeAfterCard">
+          <div class="card-head">
+            <h3>⚖️ השוואת ביצועים: לפני מול אחרי התיקון</h3>
+          </div>
+          <div id="beforeAfterBody"></div>
+        </div>
+
+        <!-- Universal OS-Level Fixes (Works on macOS AND Windows with ANY router!) -->
+        <div class="card glass">
+          <div class="card-head">
+            <h3>💻 כלי תיקון ובדיקה מקומיים במחשב (עובד עם כל נתב וכל ספק — Mac & Windows)</h3>
+          </div>
+          <div class="tools-grid">
+            <div class="tool-tile">
+              <div class="tool-title">🔄 רענון כרטיס Wi-Fi</div>
+              <div class="tool-desc">מכבה ומדליק את ה-Wi-Fi במחשב כדי להתנתק מ-2.4GHz או מנקודת גישה רחוקה ולעבור ל-5GHz המהיר.</div>
+              <button class="btn btn-secondary btn-sm" id="btnRefreshWifi">רענן Wi-Fi כעת</button>
+            </div>
+            <div class="tool-tile">
+              <div class="tool-title">🧹 ניקוי מטמון DNS</div>
+              <div class="tool-desc">מנקה כתובות ישנות במטמון מערכת ההפעלה (Flush DNS) לפתרון טעינה איטית של אתרים.</div>
+              <button class="btn btn-secondary btn-sm" id="btnFlushDns">נקה מטמון DNS</button>
+            </div>
+            <div class="tool-tile">
+              <div class="tool-title">🧪 בדיקת השוואת IPv6 / CGNAT</div>
+              <div class="tool-desc">מודדת ביצועים עם IPv6 מול IPv4 בלבד על המחשב שלך, ומחזירה אוטומטית להגדרת המקור בסיום.</div>
+              <button class="btn btn-secondary btn-sm" id="btnIpv6Test">הרץ בדיקת IPv6 הפיכה</button>
+            </div>
+          </div>
+          <div id="ipv6ResultBox" class="ipv6-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: REPORT & LOGS -->
+      <section class="tab-view" id="tab-report">
+        <div class="card glass">
+          <div class="card-head">
+            <h3>📋 דוח אבחון מלא בעברית (מוכן לשליחה לתמיכת הספק)</h3>
+            <div class="btn-row">
+              <button class="btn btn-primary btn-sm" id="btnCopyReport">📋 העתק דוח</button>
+              <button class="btn btn-secondary btn-sm" id="btnDownloadReport">💾 הורד כקובץ TXT</button>
+            </div>
+          </div>
+          <pre class="report-pre" id="reportPre">הרץ סריקה כדי ליצור דוח אבחון מפורט...</pre>
+        </div>
+
+        <div class="card glass">
+          <div class="card-head">
+            <h3>🕒 יומן פעילות חי</h3>
+          </div>
+          <div class="log-box" id="logBox"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sleek Glass Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal glass">
+      <h3 id="modalTitle">אישור פעולה</h3>
+      <p id="modalBody"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnModalCancel">ביטול</button>
+        <button class="btn btn-glow" id="btnModalConfirm">אשר ובצע</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
